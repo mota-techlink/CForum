@@ -1,3 +1,5 @@
+import { getLang, translate } from '@/lib/i18n';
+
 export function hasInvisibleCharacters(str: string) {
 	return /[\u200B-\u200F\uFEFF\u2028\u2029\u180E\u3164\u115F\u1160]/.test(str);
 }
@@ -13,10 +15,17 @@ export function isVisuallyEmpty(str: string) {
 }
 
 export function validateText(str: string, label: string) {
-	if (!str) return `${label}不能为空`;
-	if (isVisuallyEmpty(str)) return `${label}不能为空（包含不可见字符）`;
-	if (hasInvisibleCharacters(str)) return `${label}包含非法隐形字符`;
-	if (hasControlCharacters(str)) return `${label}包含非法控制字符`;
+	const lang = getLang();
+	const field = translate(lang, label);
+	if (!str) return lang === 'zh-CN' ? `${label}不能为空` : `${field} is required`;
+	if (isVisuallyEmpty(str)) {
+		return lang === 'zh-CN' ? `${label}不能为空（包含不可见字符）` : `${field} is required (contains invisible characters)`;
+	}
+	if (hasInvisibleCharacters(str)) {
+		return lang === 'zh-CN' ? `${label}包含非法隐形字符` : `${field} contains invalid invisible characters`;
+	}
+	if (hasControlCharacters(str)) {
+		return lang === 'zh-CN' ? `${label}包含非法控制字符` : `${field} contains invalid control characters`;
+	}
 	return null;
 }
-

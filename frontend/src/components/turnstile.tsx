@@ -1,5 +1,7 @@
 import * as React from 'react';
 
+import { tr } from '@/lib/i18n';
+
 type TurnstileGlobal = {
 	render: (container: string | HTMLElement, options: { sitekey: string; callback: (token: string) => void }) => unknown;
 	reset: (widgetId?: unknown) => void;
@@ -18,7 +20,7 @@ async function ensureTurnstileScriptLoaded(): Promise<void> {
 		const existing = document.querySelector<HTMLScriptElement>('script[data-turnstile="1"]');
 		if (existing) {
 			existing.addEventListener('load', () => resolve());
-			existing.addEventListener('error', () => reject(new Error('Turnstile 脚本加载失败')));
+			existing.addEventListener('error', () => reject(new Error(tr('Turnstile 脚本加载失败'))));
 			return;
 		}
 
@@ -28,7 +30,7 @@ async function ensureTurnstileScriptLoaded(): Promise<void> {
 		script.defer = true;
 		script.dataset.turnstile = '1';
 		script.addEventListener('load', () => resolve());
-		script.addEventListener('error', () => reject(new Error('Turnstile 脚本加载失败')));
+		script.addEventListener('error', () => reject(new Error(tr('Turnstile 脚本加载失败'))));
 		document.head.appendChild(script);
 	});
 }
