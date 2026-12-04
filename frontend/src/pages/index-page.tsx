@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Eye, EyeOff, Heart, MessageCircle, MoreVertical, Pin, RefreshCw, Search, Shield, Trash2, User, X } from 'lucide-react';
 
+import { FilePicker } from '@/components/file-picker';
+import { useDialog } from '@/components/app-dialog';
 import { TurnstileWidget } from '@/components/turnstile';
 import { PageShell } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
@@ -17,6 +19,7 @@ import { validateText } from '@/lib/validators';
 
 export function IndexPage() {
 	const { t } = useI18n();
+	const { confirm } = useDialog();
 	const { config } = useConfig();
 	const token = getToken();
 	const user = React.useMemo(() => getUser(), [token]);
@@ -414,7 +417,7 @@ export function IndexPage() {
 
 	async function adminDeletePost(post: Post) {
 		if (!user || user.role !== 'admin') return;
-		if (!confirm(t('确定要删除这个帖子吗？此操作无法撤销。'))) return;
+		if (!(await confirm({ description: t('确定要删除这个帖子吗？此操作无法撤销。'), destructive: true }))) return;
 		setAdminActionPostId(post.id);
 		try {
 			await apiFetch(`/admin/posts/${post.id}`, {
@@ -684,51 +687,46 @@ export function IndexPage() {
 									) : null}
 								</div>
 							</div>
-								{/* image upload button */}
-		<div className="space-y-2">
-			<label className="block text-sm font-medium text-muted-foreground">{t('上传图片')}</label>
-			<input
-				type="file"
-				accept="image/*"
-				className="block w-full text-sm"
-				onChange={async (e) => {
-					const file = e.target.files && e.target.files[0];
-					if (!file) return;
-					setUploadError('');
-					// allow up to 2MB
-					if (file.size > 2 * 1024 * 1024) {
-						setUploadError(t('文件过大 (最大 2MB)'));
-						return;
-					}
-					setUploadLoading(true);
-					try {
-						const formData = new FormData();
-						formData.append('file', file);
-						formData.append('type', 'post');
-						const res = await fetch('/api/upload', {
-							method: 'POST',
-							headers: getSecurityHeaders('POST', null),
-							body: formData
-						});
-						const data = await res.json();
-						if (!res.ok) throw new Error(data?.error || t('上传失败'));
-                        // insert markdown link at cursor and ensure preview is visible
-                        insertIntoContent(`
-
-![](${data.url})
-
-`);
-                        setPreviewOpen(true);
-					} catch (err: any) {
-						setUploadError(String(err?.message || err));
-					} finally {
-						setUploadLoading(false);
-					}
-				}}
-			/>
-			{uploadError ? <div className="text-sm text-destructive">{uploadError}</div> : null}
-			{uploadLoading ? <div className="text-sm text-muted-foreground">{t('上传中…')}</div> : null}
-		</div>
+{/* attachment upload */}
+						<div className="space-y-2">
+							<FilePicker
+								label={t('上传附件')}
+								disabled={uploadLoading}
+								onFile={async (file) => {
+									setUploadError('');
+									const isImage = file.type.startsWith('image/');
+									const limit = isImage ? 5 * 1024 * 1024 : 20 * 1024 * 1024;
+									if (file.size > limit) {
+										setUploadError(isImage ? t('图片过大 (最大 5MB)') : t('附件过大 (最大 20MB)'));
+										return;
+									}
+									setUploadLoading(true);
+									try {
+										const formData = new FormData();
+										formData.append('file', file);
+										formData.append('type', 'post');
+										const res = await fetch('/api/upload', {
+											method: 'POST',
+											headers: getSecurityHeaders('POST', null),
+											body: formData
+										});
+										const data = await res.json();
+										if (!res.ok) throw new Error(data?.error || t('上传失败'));
+										const inlineImage = (data.kind || (isImage ? 'image' : 'file')) === 'image';
+										insertIntoContent(
+											inlineImage ? `\n\n![](${data.url})\n\n` : `\n\n[${file.name}](${data.url})\n\n`
+										);
+										setPreviewOpen(true);
+									} catch (err: any) {
+										setUploadError(String(err?.message || err));
+									} finally {
+										setUploadLoading(false);
+									}
+								}}
+							/>
+							{uploadError ? <div className="text-sm text-destructive">{uploadError}</div> : null}
+							{uploadLoading ? <div className="text-sm text-muted-foreground">{t('上传中…')}</div> : null}
+						</div>
 		<TurnstileWidget enabled={turnstileActive} siteKey={siteKey} onToken={setTurnstileToken} resetKey={turnstileResetKey} />
 
 								<Button type="submit" disabled={createLoading}>

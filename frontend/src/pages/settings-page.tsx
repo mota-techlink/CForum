@@ -2,6 +2,8 @@ import * as React from 'react';
 
 import QRCode from 'qrcode';
 
+import { FilePicker } from '@/components/file-picker';
+import { useDialog } from '@/components/app-dialog';
 import { PageShell } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,6 +17,7 @@ import { useI18n } from '@/lib/i18n';
 
 export function SettingsPage() {
 	const { t } = useI18n();
+	const { confirm, alert } = useDialog();
 	const [user, setUserState] = React.useState<User | null>(() => getUser());
 	const [loading, setLoading] = React.useState(false);
 	const [error, setError] = React.useState('');
@@ -168,7 +171,7 @@ export function SettingsPage() {
 	async function deleteAccount() {
 		if (!user) return;
 		setError('');
-		if (!confirm(t('确定要删除您的账号吗？此操作无法撤销。'))) return;
+		if (!(await confirm({ description: t('确定要删除您的账号吗？此操作无法撤销。'), destructive: true }))) return;
 		setLoading(true);
 		try {
 			await apiFetch('/user/delete', {
@@ -222,19 +225,12 @@ export function SettingsPage() {
 							</div>
 						</div>
 
-						<div className="space-y-2">
-							<Label htmlFor="avatar-file">{t('上传头像 (最大 500KB)')}</Label>
-							<Input
-								id="avatar-file"
-								type="file"
-								accept="image/*"
-								onChange={(e) => {
-									const f = e.target.files?.[0];
-									if (f) uploadAvatar(f);
-									e.target.value = '';
-								}}
-							/>
-						</div>
+						<FilePicker
+							label={t('上传头像 (最大 2MB)')}
+							accept="image/png,image/jpeg,image/gif,image/webp"
+							disabled={loading}
+							onFile={uploadAvatar}
+						/>
 
 						<label className="flex items-center gap-2 text-sm">
 							<input

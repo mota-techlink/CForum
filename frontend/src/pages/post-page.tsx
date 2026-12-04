@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { ArrowLeft, Eye, EyeOff, Heart, MoreVertical, Pin, Pencil, Reply, Shield, Trash2, User, X } from 'lucide-react';
 
+import { FilePicker } from '@/components/file-picker';
+import { useDialog } from '@/components/app-dialog';
 import { TurnstileWidget } from '@/components/turnstile';
 import { PageShell } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
@@ -16,6 +18,7 @@ import { useI18n } from '@/lib/i18n';
 
 export function PostPage() {
 	const { t } = useI18n();
+	const { confirm, alert } = useDialog();
 	const token = getToken();
 	const user = React.useMemo(() => getUser(), [token]);
 	const { config } = useConfig();
@@ -226,7 +229,7 @@ export function PostPage() {
 	}
 
 	async function deleteComment(id: number) {
-		if (!confirm(t('确定要删除此评论吗？此操作无法撤销。'))) return;
+		if (!(await confirm({ description: t('确定要删除此评论吗？此操作无法撤销。'), destructive: true }))) return;
 		try {
 			await apiFetch(`/comments/${id}`, {
 				method: 'DELETE',
@@ -240,7 +243,7 @@ export function PostPage() {
 
 	async function deletePost() {
 		if (!post) return;
-		if (!confirm(t('确定要删除这个帖子吗？此操作无法撤销。'))) return;
+		if (!(await confirm({ description: t('确定要删除这个帖子吗？此操作无法撤销。'), destructive: true }))) return;
 		try {
 			const isAdmin = user?.role === 'admin';
 			const path = isAdmin ? `/admin/posts/${post.id}` : `/posts/${post.id}`;
@@ -472,19 +475,17 @@ export function PostPage() {
 											</div>
 											<Textarea ref={editContentRef} value={editContent} onChange={(e) => setEditContent(e.target.value)} rows={10} />
 										</div>
-                        {/* upload image when editing */}
+{/* attachment upload when editing */}
                         <div className="space-y-2">
-                            <label className="block text-sm font-medium text-muted-foreground">{t('上传图片')}</label>
-                            <input
-                                type="file"
-                                accept="image/*"
-                                className="block w-full text-sm"
-                                onChange={async (e) => {
-                                    const file = e.target.files && e.target.files[0];
-                                    if (!file) return;
+                            <FilePicker
+                                label={t('上传附件')}
+                                disabled={uploadLoading}
+                                onFile={async (file) => {
                                     setEditError('');
-                                    if (file.size > 2 * 1024 * 1024) {
-                                        setEditError(t('文件过大 (最大 2MB)'));
+                                    const isImage = file.type.startsWith('image/');
+                                    const limit = isImage ? 5 * 1024 * 1024 : 20 * 1024 * 1024;
+                                    if (file.size > limit) {
+                                        setEditError(isImage ? t('图片过大 (最大 5MB)') : t('附件过大 (最大 20MB)'));
                                         return;
                                     }
                                     setUploadLoading(true);
@@ -495,16 +496,14 @@ export function PostPage() {
                                         const res = await fetch('/api/upload', {
                                             method: 'POST',
                                             headers: getSecurityHeaders('POST', null),
-                                            body: formData,
+                                            body: formData
                                         });
                                         const data = await res.json();
                                         if (!res.ok) throw new Error(data?.error || t('上传失败'));
-                                        // insert link at cursor and show preview
-                                        insertIntoEditContent(`
-
-![](${data.url})
-
-`);
+                                        const inlineImage = (data.kind || (isImage ? 'image' : 'file')) === 'image';
+                                        insertIntoEditContent(
+                                            inlineImage ? `\n\n![](${data.url})\n\n` : `\n\n[${file.name}](${data.url})\n\n`
+                                        );
                                         setEditPreviewOpen(true);
                                     } catch (err: any) {
                                         setEditError(String(err?.message || err));

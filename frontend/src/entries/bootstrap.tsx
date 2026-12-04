@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import * as React from 'react';
 import { initTheme } from '@/lib/theme';
 import { I18nProvider, initLang } from '@/lib/i18n';
+import { DialogProvider } from '@/components/app-dialog';
 
 export function mount(nodeId: string, element: React.ReactNode) {
 	initTheme();
@@ -12,7 +13,9 @@ export function mount(nodeId: string, element: React.ReactNode) {
 	if (!el) throw new Error(`Missing root element #${nodeId}`);
 	createRoot(el).render(
 		<React.StrictMode>
-			<I18nProvider>{element}</I18nProvider>
+			<I18nProvider>
+				<DialogProvider>{element}</DialogProvider>
+			</I18nProvider>
 		</React.StrictMode>
 	);
 }

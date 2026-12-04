@@ -10,10 +10,12 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { apiFetch, getSecurityHeaders, type Category } from '@/lib/api';
 import { getToken, getUser } from '@/lib/auth';
+import { useDialog } from '@/components/app-dialog';
 import { useI18n } from '@/lib/i18n';
 
 export function AdminPage() {
 	const { t } = useI18n();
+	const { confirm, alert } = useDialog();
 	const token = getToken();
 	const user = React.useMemo(() => getUser(), [token]);
 	const isAdmin = user?.role === 'admin';
@@ -144,7 +146,7 @@ export function AdminPage() {
 	}
 
 	async function deleteCategory(id: number) {
-		if (!confirm(t('确定删除此分类？'))) return;
+		if (!(await confirm({ description: t('确定删除此分类？'), destructive: true }))) return;
 		setLoading(true);
 		setError('');
 		try {
@@ -191,7 +193,7 @@ export function AdminPage() {
 	}
 
 	async function deleteUser(id: number) {
-		if (!confirm(t('确定删除此用户？'))) return;
+		if (!(await confirm({ description: t('确定删除此用户？'), destructive: true }))) return;
 		setLoading(true);
 		setError('');
 		try {
@@ -205,7 +207,7 @@ export function AdminPage() {
 	}
 
 	async function manualVerify(id: number) {
-		if (!confirm(t('确认手动验证此用户？'))) return;
+		if (!(await confirm({ description: t('确认手动验证此用户？') }))) return;
 		setLoading(true);
 		setError('');
 		try {
@@ -219,7 +221,7 @@ export function AdminPage() {
 	}
 
 	async function resendEmail(id: number) {
-		if (!confirm(t('重新发送验证邮件？'))) return;
+		if (!(await confirm({ description: t('重新发送验证邮件？') }))) return;
 		setLoading(true);
 		setError('');
 		try {

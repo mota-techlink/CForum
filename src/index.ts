@@ -160,6 +160,12 @@ export default {
 			object.writeHttpMetadata(headers);
 			if (object.httpEtag) headers.set('etag', object.httpEtag);
 			headers.set('Cache-Control', 'public, max-age=3600');
+			const servedType = headers.get('content-type') || '';
+			if (!servedType.startsWith('image/')) {
+				const rawName = key.split('/').pop() || 'download';
+				headers.set('Content-Disposition', `attachment; filename="${rawName.replace(/[^\w.\-]/g, '_')}"`);
+				headers.set('X-Content-Type-Options', 'nosniff');
+			}
 			return new Response(method === 'HEAD' ? null : object.body, { headers });
 		}
 
@@ -445,20 +451,52 @@ export default {
 					return jsonResponse({ error: 'No file uploaded' }, 400);
 				}
 
-				if (!file.type.startsWith('image/')) {
-					return jsonResponse({ error: 'Only images are allowed' }, 400);
+				const ext = (file.name.split('.').pop() || '').toLowerCase();
+				const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+				const FILE_TYPES = new Set([
+					'application/pdf',
+					'application/msword',
+					'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+					'application/vnd.ms-excel',
+					'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+					'application/vnd.ms-powerpoint',
+					'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+					'text/plain',
+					'text/markdown',
+					'text/csv',
+					'application/json',
+					'application/zip',
+					'application/x-zip-compressed'
+				]);
+				const EXT_IMAGE = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp']);
+				const EXT_FILE = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'csv', 'json', 'zip']);
+
+				// 部分浏览器对 .md / .csv 等给不出 MIME，退回按扩展名判断
+				const isImage = IMAGE_TYPES.has(file.type) || (!file.type && EXT_IMAGE.has(ext));
+				const isDocument = FILE_TYPES.has(file.type) || (!file.type && EXT_FILE.has(ext));
+				if (!isImage && !isDocument) {
+					return jsonResponse({ error: 'Unsupported file type' }, 400);
 				}
 
-// Check file size (2MB = 2 * 1024 * 1024 bytes)
-			const MAX_SIZE = 2 * 1024 * 1024;
-			if (file.size > MAX_SIZE) {
-				return jsonResponse({ error: 'File size too large (Max 2MB)' }, 400);
+				// 图片 5MB，其它附件 20MB
+				const MAX_SIZE = isImage ? 5 * 1024 * 1024 : 20 * 1024 * 1024;
+				if (file.size > MAX_SIZE) {
+					return jsonResponse(
+						{ error: isImage ? 'Image too large (Max 5MB)' : 'Attachment too large (Max 20MB)' },
+						400
+					);
 				}
 
 				const imageKey = await uploadImage(env as unknown as S3Env, file, userId, postId.toString(), type as 'post' | 'avatar');
 			const publicBase = (env as any).BUCKET ? `${getBaseUrl()}/r2` : undefined;
 			const imageUrl = getPublicUrl(env as unknown as S3Env, imageKey, publicBase);
-				return jsonResponse({ success: true, url: imageUrl });
+				return jsonResponse({
+					success: true,
+					url: imageUrl,
+					kind: isImage ? 'image' : 'file',
+					name: file.name,
+					size: file.size
+				});
 			} catch (e) {
 				console.error('Upload error:', e);
 				return handleError(e); // 401/403 will be caught here if auth fails
