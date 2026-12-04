@@ -47,6 +47,8 @@ export const onRequest: PagesFunction = async (context) => {
 			method: request.method,
 			headers: forwardHeaders,
 			body: request.body,
+			// 不要把 Worker 的 3xx 在边缘跟随掉：/api/verify 等接口依赖 302 让浏览器跳转
+			redirect: 'manual',
 		}));
 
 		const headers = new Headers(response.headers);
