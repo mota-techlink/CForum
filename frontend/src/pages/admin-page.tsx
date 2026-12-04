@@ -10,8 +10,10 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { apiFetch, getSecurityHeaders, type Category } from '@/lib/api';
 import { getToken, getUser } from '@/lib/auth';
+import { useI18n } from '@/lib/i18n';
 
 export function AdminPage() {
+	const { t } = useI18n();
 	const token = getToken();
 	const user = React.useMemo(() => getUser(), [token]);
 	const isAdmin = user?.role === 'admin';
@@ -47,7 +49,7 @@ export function AdminPage() {
 	}, [token]);
 
 	React.useEffect(() => {
-		if (token && !isAdmin) setError('无权限访问管理后台');
+		if (token && !isAdmin) setError(t('无权限访问管理后台'));
 	}, [token, isAdmin]);
 
 	const refresh = React.useCallback(async () => {
@@ -92,7 +94,7 @@ export function AdminPage() {
 				headers: getSecurityHeaders('POST'),
 				body: JSON.stringify(systemSettings)
 			});
-			alert('设置已保存');
+			alert(t('设置已保存'));
 		} catch (e: any) {
 			setError(String(e?.message || e));
 		} finally {
@@ -142,7 +144,7 @@ export function AdminPage() {
 	}
 
 	async function deleteCategory(id: number) {
-		if (!confirm('确定删除此分类？')) return;
+		if (!confirm(t('确定删除此分类？'))) return;
 		setLoading(true);
 		setError('');
 		try {
@@ -189,7 +191,7 @@ export function AdminPage() {
 	}
 
 	async function deleteUser(id: number) {
-		if (!confirm('确定删除此用户？')) return;
+		if (!confirm(t('确定删除此用户？'))) return;
 		setLoading(true);
 		setError('');
 		try {
@@ -203,7 +205,7 @@ export function AdminPage() {
 	}
 
 	async function manualVerify(id: number) {
-		if (!confirm('确认手动验证此用户？')) return;
+		if (!confirm(t('确认手动验证此用户？'))) return;
 		setLoading(true);
 		setError('');
 		try {
@@ -217,12 +219,12 @@ export function AdminPage() {
 	}
 
 	async function resendEmail(id: number) {
-		if (!confirm('重新发送验证邮件？')) return;
+		if (!confirm(t('重新发送验证邮件？'))) return;
 		setLoading(true);
 		setError('');
 		try {
 			await apiFetch(`/admin/users/${id}/resend`, { method: 'POST', headers: getSecurityHeaders('POST'), body: JSON.stringify({}) });
-			alert('已发送');
+			alert(t('已发送'));
 		} catch (e: any) {
 			setError(String(e?.message || e));
 		} finally {
@@ -235,18 +237,18 @@ export function AdminPage() {
 			<div className="space-y-6">
 				<div className="flex items-center justify-between">
 					<div>
-						<h1 className="text-2xl font-semibold tracking-tight">管理后台</h1>
-						<p className="text-sm text-muted-foreground">站点设置、分类与用户管理</p>
+						<h1 className="text-2xl font-semibold tracking-tight">{t('管理后台')}</h1>
+						<p className="text-sm text-muted-foreground">{t('站点设置、分类与用户管理')}</p>
 					</div>
 					<Button variant="outline" onClick={refresh} disabled={loading}>
 						<RefreshCw className="h-4 w-4" />
-						<span className="sr-only">刷新</span>
+						<span className="sr-only">{t('刷新')}</span>
 					</Button>
 				</div>
 
 				{user?.role !== 'admin' ? (
 					<Card>
-						<CardContent className="py-6 text-sm text-muted-foreground">无权限访问</CardContent>
+						<CardContent className="py-6 text-sm text-muted-foreground">{t('无权限访问')}</CardContent>
 					</Card>
 				) : (
 					<>
@@ -254,19 +256,19 @@ export function AdminPage() {
 
 						<Card>
 							<CardHeader>
-								<CardTitle>统计</CardTitle>
+								<CardTitle>{t('统计')}</CardTitle>
 							</CardHeader>
 							<CardContent className="grid gap-4 sm:grid-cols-3">
 								<div className="rounded-md border p-4">
-									<div className="text-sm text-muted-foreground">用户</div>
+									<div className="text-sm text-muted-foreground">{t('用户数')}</div>
 									<div className="text-2xl font-semibold">{stats?.users ?? '-'}</div>
 								</div>
 								<div className="rounded-md border p-4">
-									<div className="text-sm text-muted-foreground">帖子</div>
+									<div className="text-sm text-muted-foreground">{t('帖子数')}</div>
 									<div className="text-2xl font-semibold">{stats?.posts ?? '-'}</div>
 								</div>
 								<div className="rounded-md border p-4">
-									<div className="text-sm text-muted-foreground">评论</div>
+									<div className="text-sm text-muted-foreground">{t('评论数')}</div>
 									<div className="text-2xl font-semibold">{stats?.comments ?? '-'}</div>
 								</div>
 							</CardContent>
@@ -274,7 +276,7 @@ export function AdminPage() {
 
 						<Card>
 							<CardHeader>
-								<CardTitle>站点设置</CardTitle>
+								<CardTitle>{t('站点设置')}</CardTitle>
 							</CardHeader>
 							<CardContent className="space-y-4">
 								<label className="flex items-center gap-2 text-sm">
@@ -284,7 +286,7 @@ export function AdminPage() {
 										checked={systemSettings.turnstile_enabled}
 										onChange={(e) => setSystemSettings((s) => ({ ...s, turnstile_enabled: e.target.checked }))}
 									/>
-									启用 Cloudflare Turnstile
+									{t('启用 Cloudflare Turnstile')}
 								</label>
 								<Separator />
 								<div className="grid gap-3 sm:grid-cols-2">
@@ -295,7 +297,7 @@ export function AdminPage() {
 											checked={systemSettings.notify_on_user_delete}
 											onChange={(e) => setSystemSettings((s) => ({ ...s, notify_on_user_delete: e.target.checked }))}
 										/>
-										删除账号时通知用户
+										{t('删除账号时通知用户')}
 									</label>
 									<label className="flex items-center gap-2 text-sm">
 										<input
@@ -304,7 +306,7 @@ export function AdminPage() {
 											checked={systemSettings.notify_on_username_change}
 											onChange={(e) => setSystemSettings((s) => ({ ...s, notify_on_username_change: e.target.checked }))}
 										/>
-										修改用户名时通知用户
+										{t('修改用户名时通知用户')}
 									</label>
 									<label className="flex items-center gap-2 text-sm">
 										<input
@@ -313,7 +315,7 @@ export function AdminPage() {
 											checked={systemSettings.notify_on_avatar_change}
 											onChange={(e) => setSystemSettings((s) => ({ ...s, notify_on_avatar_change: e.target.checked }))}
 										/>
-										修改头像时通知用户
+										{t('修改头像时通知用户')}
 									</label>
 									<label className="flex items-center gap-2 text-sm">
 										<input
@@ -322,27 +324,27 @@ export function AdminPage() {
 											checked={systemSettings.notify_on_manual_verify}
 											onChange={(e) => setSystemSettings((s) => ({ ...s, notify_on_manual_verify: e.target.checked }))}
 										/>
-										手动验证通过时通知用户
+										{t('手动验证通过时通知用户')}
 									</label>
 								</div>
 								<Button onClick={saveSettings} disabled={loading}>
-									{loading ? '保存中...' : '保存设置'}
+									{loading ? t('保存中...') : t('保存设置')}
 								</Button>
 							</CardContent>
 						</Card>
 
 						<Card>
 							<CardHeader>
-								<CardTitle>分类管理</CardTitle>
+								<CardTitle>{t('分类管理')}</CardTitle>
 							</CardHeader>
 							<CardContent className="space-y-4">
 								<div className="flex flex-wrap items-end gap-2">
 									<div className="space-y-2">
-										<Label htmlFor="cat-name">分类名称</Label>
+										<Label htmlFor="cat-name">{t('分类名称')}</Label>
 										<Input id="cat-name" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} />
 									</div>
 									<Button onClick={createCategory} disabled={loading}>
-										添加
+										{t('添加')}
 									</Button>
 								</div>
 								<div className="space-y-2">
@@ -361,7 +363,7 @@ export function AdminPage() {
 												{editingCategoryId === c.id ? (
 													<>
 														<Button variant="outline" size="sm" disabled={loading} onClick={() => updateCategory(c.id)}>
-															保存
+															{t('保存')}
 														</Button>
 														<Button
 															variant="outline"
@@ -372,7 +374,7 @@ export function AdminPage() {
 																setEditingCategoryName('');
 															}}
 														>
-															取消
+															{t('取消')}
 														</Button>
 													</>
 												) : (
@@ -384,23 +386,23 @@ export function AdminPage() {
 															setEditingCategoryName(c.name);
 														}}
 													>
-														编辑
+														{t('编辑')}
 													</Button>
 												)}
 												<Button variant="destructive" size="sm" onClick={() => deleteCategory(c.id)}>
-													删除
+													{t('删除')}
 												</Button>
 											</div>
 										</div>
 									))}
-									{categories.length === 0 ? <div className="text-sm text-muted-foreground">暂无分类</div> : null}
+									{categories.length === 0 ? <div className="text-sm text-muted-foreground">{t('暂无分类')}</div> : null}
 								</div>
 							</CardContent>
 						</Card>
 
 						<Card>
 							<CardHeader>
-								<CardTitle>用户管理</CardTitle>
+								<CardTitle>{t('用户管理')}</CardTitle>
 							</CardHeader>
 							<CardContent className="space-y-3">
 								<div className="overflow-x-auto rounded-md border">
@@ -408,11 +410,11 @@ export function AdminPage() {
 										<thead className="bg-muted/30 text-left">
 											<tr>
 												<th className="px-3 py-2">ID</th>
-												<th className="px-3 py-2">用户名</th>
-												<th className="px-3 py-2">邮箱</th>
-												<th className="px-3 py-2">角色</th>
-												<th className="px-3 py-2">已验证</th>
-												<th className="px-3 py-2">操作</th>
+												<th className="px-3 py-2">{t('用户名')}</th>
+												<th className="px-3 py-2">{t('邮箱')}</th>
+												<th className="px-3 py-2">{t('角色')}</th>
+												<th className="px-3 py-2">{t('已验证')}</th>
+												<th className="px-3 py-2">{t('操作')}</th>
 											</tr>
 										</thead>
 										<tbody>
@@ -438,14 +440,14 @@ export function AdminPage() {
 															{u.role === 'admin' ? (
 																<span className="inline-flex items-center gap-1 rounded border border-indigo-500/30 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:text-indigo-300">
 																	<Shield className="h-3 w-3" />
-																	<span className="sr-only">管理员</span>
+																	<span className="sr-only">{t('管理员')}</span>
 																</span>
 															) : null}
 														</span>
 													</td>
 													<td className="px-3 py-2">{u.email}</td>
 													<td className="px-3 py-2">{u.role}</td>
-													<td className="px-3 py-2">{u.verified ? '是' : '否'}</td>
+													<td className="px-3 py-2">{u.verified ? t('是') : t('否')}</td>
 													<td className="px-3 py-2">
 														<div className="flex flex-wrap gap-2">
 															<Button
@@ -454,7 +456,7 @@ export function AdminPage() {
 																className="border-sky-500 text-sky-700 hover:bg-sky-50 hover:text-sky-800 dark:text-sky-400 dark:hover:bg-sky-950/40"
 																onClick={() => openEdit(u)}
 															>
-																编辑
+																{t('编辑')}
 															</Button>
 															{!u.verified ? (
 																<>
@@ -464,7 +466,7 @@ export function AdminPage() {
 																		className="border-emerald-500 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
 																		onClick={() => manualVerify(u.id)}
 																	>
-																		验证
+																		{t('验证')}
 																	</Button>
 																	<Button
 																		variant="outline"
@@ -472,13 +474,13 @@ export function AdminPage() {
 																		className="border-amber-500 text-amber-800 hover:bg-amber-50 hover:text-amber-900 dark:text-amber-400 dark:hover:bg-amber-950/40"
 																		onClick={() => resendEmail(u.id)}
 																	>
-																		重发
+																		{t('重发')}
 																	</Button>
 																</>
 															) : null}
 															{user?.id !== u.id ? (
 																<Button variant="destructive" size="sm" onClick={() => deleteUser(u.id)}>
-																	删除
+																	{t('删除')}
 																</Button>
 															) : null}
 														</div>
@@ -494,33 +496,33 @@ export function AdminPage() {
 						<Dialog open={editOpen} onOpenChange={setEditOpen}>
 							<DialogContent>
 								<DialogHeader>
-									<DialogTitle>编辑用户</DialogTitle>
-									<DialogDescription>修改用户名/邮箱/头像/密码</DialogDescription>
+									<DialogTitle>{t('编辑用户')}</DialogTitle>
+									<DialogDescription>{t('修改用户名/邮箱/头像/密码')}</DialogDescription>
 								</DialogHeader>
 								<div className="grid gap-4 py-4">
 									<div className="grid gap-2">
-										<Label htmlFor="edit-username">用户名</Label>
+										<Label htmlFor="edit-username">{t('用户名')}</Label>
 										<Input id="edit-username" value={editUsername} onChange={(e) => setEditUsername(e.target.value)} maxLength={20} />
 									</div>
 									<div className="grid gap-2">
-										<Label htmlFor="edit-email">邮箱</Label>
+										<Label htmlFor="edit-email">{t('邮箱')}</Label>
 										<Input id="edit-email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} type="email" />
 									</div>
 									<div className="grid gap-2">
-										<Label htmlFor="edit-avatar">头像 URL</Label>
+										<Label htmlFor="edit-avatar">{t('头像 URL')}</Label>
 										<Input id="edit-avatar" value={editAvatarUrl} onChange={(e) => setEditAvatarUrl(e.target.value)} />
 									</div>
 									<div className="grid gap-2">
-										<Label htmlFor="edit-password">新密码 (留空不变)</Label>
+										<Label htmlFor="edit-password">{t('新密码 (留空不变)')}</Label>
 										<Input id="edit-password" value={editPassword} onChange={(e) => setEditPassword(e.target.value)} />
 									</div>
 								</div>
 								<DialogFooter>
 									<Button variant="outline" onClick={() => setEditOpen(false)}>
-										取消
+										{t('取消')}
 									</Button>
 									<Button onClick={saveEdit} disabled={loading}>
-										{loading ? '保存中...' : '保存'}
+										{loading ? t('保存中...') : t('保存')}
 									</Button>
 								</DialogFooter>
 							</DialogContent>

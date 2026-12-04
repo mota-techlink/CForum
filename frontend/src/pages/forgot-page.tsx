@@ -7,9 +7,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useConfig } from '@/hooks/use-config';
 import { getSecurityHeaders } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 
 export function ForgotPage() {
 	const { config } = useConfig();
+	const { t } = useI18n();
 	const enabled = !!config?.turnstile_enabled;
 	const siteKey = config?.turnstile_site_key || '';
 	const turnstileActive = enabled && !!siteKey;
@@ -25,7 +27,7 @@ export function ForgotPage() {
 		e.preventDefault();
 		setError('');
 		setSuccess('');
-		if (turnstileActive && !turnstileToken) return setError('请完成验证码验证');
+		if (turnstileActive && !turnstileToken) return setError(t('请完成验证码验证'));
 		setLoading(true);
 		try {
 			const res = await fetch('/api/auth/forgot-password', {
@@ -37,9 +39,9 @@ export function ForgotPage() {
 			if (!res.ok) {
 				setTurnstileToken('');
 				setTurnstileResetKey((v) => v + 1);
-				throw new Error(data?.error || '发送失败');
+				throw new Error(data?.error || t('发送失败'));
 			}
-			setSuccess('如果账号存在，重置邮件已发送。');
+			setSuccess(t('如果账号存在，重置邮件已发送。'));
 			setEmail('');
 			setTurnstileToken('');
 			setTurnstileResetKey((v) => v + 1);
@@ -55,14 +57,14 @@ export function ForgotPage() {
 			<main className="mx-auto flex max-w-5xl justify-center px-4 py-10">
 				<Card className="w-full max-w-md">
 					<CardHeader>
-						<CardTitle>忘记密码</CardTitle>
+						<CardTitle>{t('忘记密码')}</CardTitle>
 					</CardHeader>
 					<CardContent>
 						<form className="space-y-4" onSubmit={handleSubmit}>
 							{error ? <div className="rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">{error}</div> : null}
 							{success ? <div className="rounded-md border bg-muted/40 p-3 text-sm">{success}</div> : null}
 							<div className="space-y-2">
-								<Label htmlFor="forgot-email">邮箱</Label>
+								<Label htmlFor="forgot-email">{t('邮箱')}</Label>
 								<Input
 									id="forgot-email"
 									type="email"
@@ -74,11 +76,11 @@ export function ForgotPage() {
 							</div>
 							<TurnstileWidget enabled={turnstileActive} siteKey={siteKey} onToken={setTurnstileToken} resetKey={turnstileResetKey} />
 							<Button className="w-full" type="submit" disabled={loading}>
-								{loading ? '发送中...' : '发送重置链接'}
+								{loading ? t('发送中...') : t('发送重置链接')}
 							</Button>
 							<div className="text-sm">
 								<a className="text-muted-foreground hover:underline" href="/login">
-									返回登录
+									{t('返回登录')}
 								</a>
 							</div>
 						</form>

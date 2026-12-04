@@ -8,9 +8,11 @@ import { Label } from '@/components/ui/label';
 import { useConfig } from '@/hooks/use-config';
 import { getSecurityHeaders } from '@/lib/api';
 import { setToken, setUser } from '@/lib/auth';
+import { useI18n } from '@/lib/i18n';
 
 export function LoginPage() {
 	const { config } = useConfig();
+	const { t } = useI18n();
 	const [email, setEmail] = React.useState('');
 	const [password, setPassword] = React.useState('');
 	const [totpCode, setTotpCode] = React.useState('');
@@ -27,7 +29,7 @@ export function LoginPage() {
 		e.preventDefault();
 		setError('');
 		if (turnstileActive && !turnstileToken) {
-			setError('请完成验证码验证');
+			setError(t('请完成验证码验证'));
 			return;
 		}
 		setLoading(true);
@@ -47,10 +49,10 @@ export function LoginPage() {
 				setTurnstileToken('');
 				setTurnstileResetKey((v) => v + 1);
 				if (data?.error === 'TOTP_REQUIRED') {
-					setError('请输入 2FA 验证码');
+					setError(t('请输入 2FA 验证码'));
 					return;
 				}
-				throw new Error(data?.error || '登录失败');
+				throw new Error(data?.error || t('登录失败'));
 			}
 
 			setUser(data.user);
@@ -68,14 +70,14 @@ export function LoginPage() {
 			<main className="mx-auto flex max-w-5xl justify-center px-4 py-10">
 				<Card className="w-full max-w-md">
 					<CardHeader>
-						<CardTitle>登录</CardTitle>
+						<CardTitle>{t('登录')}</CardTitle>
 					</CardHeader>
 					<CardContent>
 						<form className="space-y-4" onSubmit={handleSubmit}>
 							{error ? <div className="rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">{error}</div> : null}
 
 							<div className="space-y-2">
-								<Label htmlFor="login-email">邮箱</Label>
+								<Label htmlFor="login-email">{t('邮箱')}</Label>
 								<Input
 									id="login-email"
 									name="email"
@@ -88,7 +90,7 @@ export function LoginPage() {
 							</div>
 
 							<div className="space-y-2">
-								<Label htmlFor="login-password">密码</Label>
+								<Label htmlFor="login-password">{t('密码')}</Label>
 								<Input
 									id="login-password"
 									name="password"
@@ -101,7 +103,7 @@ export function LoginPage() {
 							</div>
 
 							<div className="space-y-2">
-								<Label htmlFor="login-totp">双重验证码 (若开启)</Label>
+								<Label htmlFor="login-totp">{t('双重验证码 (若开启)')}</Label>
 								<Input
 									id="login-totp"
 									name="totp_code"
@@ -109,7 +111,7 @@ export function LoginPage() {
 									inputMode="numeric"
 									pattern="\d*"
 									maxLength={6}
-									placeholder="选填"
+									placeholder={t('选填')}
 									autoComplete="one-time-code"
 									value={totpCode}
 									onChange={(e) => setTotpCode(e.target.value)}
@@ -119,15 +121,15 @@ export function LoginPage() {
 <TurnstileWidget enabled={turnstileActive} siteKey={siteKey} onToken={setTurnstileToken} resetKey={turnstileResetKey} />
 
 							<Button className="w-full" type="submit" disabled={loading}>
-								{loading ? '处理中...' : '登录'}
+								{loading ? t('处理中...') : t('登录')}
 							</Button>
 
 							<div className="flex justify-between text-sm">
 								<a className="text-muted-foreground hover:underline" href="/register">
-									没有账号？注册
+									{t('没有账号？注册')}
 								</a>
 								<a className="text-muted-foreground hover:underline" href="/forgot">
-									忘记密码？
+									{t('忘记密码？')}
 								</a>
 							</div>
 						</form>

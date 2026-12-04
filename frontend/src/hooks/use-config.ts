@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import type { ForumConfig } from '@/lib/api';
+import { tr } from '@/lib/i18n';
 
 export function useConfig() {
 	const [config, setConfig] = React.useState<ForumConfig | null>(null);
@@ -11,7 +12,7 @@ export function useConfig() {
 		(async () => {
 			try {
 				const res = await fetch('/api/config');
-				if (!res.ok) throw new Error('无法加载站点配置');
+				if (!res.ok) throw new Error(tr('无法加载站点配置'));
 				const data = (await res.json()) as ForumConfig;
 				if (!cancelled) setConfig(data);
 			} catch (e: any) {

@@ -11,8 +11,10 @@ import { Separator } from '@/components/ui/separator';
 import { apiFetch, getSecurityHeaders } from '@/lib/api';
 import { getUser, logout, setUser, type User } from '@/lib/auth';
 import { validateText } from '@/lib/validators';
+import { useI18n } from '@/lib/i18n';
 
 export function SettingsPage() {
+	const { t } = useI18n();
 	const [user, setUserState] = React.useState<User | null>(() => getUser());
 	const [loading, setLoading] = React.useState(false);
 	const [error, setError] = React.useState('');
@@ -48,8 +50,8 @@ export function SettingsPage() {
 		setError('');
 		const err = username ? validateText(username, '用户名') : null;
 		if (err) return setError(err);
-		if (username.length > 20) return setError('用户名过长 (最多 20 字符)');
-		if (avatarUrl && avatarUrl.length > 500) return setError('头像 URL 过长 (最多 500 字符)');
+		if (username.length > 20) return setError(t('用户名过长 (最多 20 字符)'));
+		if (avatarUrl && avatarUrl.length > 500) return setError(t('头像 URL 过长 (最多 500 字符)'));
 
 		setLoading(true);
 		try {
@@ -64,7 +66,7 @@ export function SettingsPage() {
 			});
 			setUser(data.user);
 			setUserState(data.user);
-			alert('资料已更新');
+			alert(t('资料已更新'));
 		} catch (e: any) {
 			setError(String(e?.message || e));
 		} finally {
@@ -76,7 +78,7 @@ export function SettingsPage() {
 		if (!user) return;
 		setError('');
 		// allow larger avatar images (2MB)
-		if (file.size > 2 * 1024 * 1024) return setError('文件过大 (最大 2MB)');
+		if (file.size > 2 * 1024 * 1024) return setError(t('文件过大 (最大 2MB)'));
 
 		const formData = new FormData();
 		formData.append('file', file);
@@ -90,7 +92,7 @@ export function SettingsPage() {
 				body: formData
 			});
 			const data = (await res.json()) as any;
-			if (!res.ok) throw new Error(data?.error || '上传失败');
+			if (!res.ok) throw new Error(data?.error || t('上传失败'));
 			setAvatarUrl(data.url);
 		} catch (e: any) {
 			setError(String(e?.message || e));
@@ -102,7 +104,7 @@ export function SettingsPage() {
 	async function requestEmailChange() {
 		if (!user) return;
 		setError('');
-		if (!emailNew) return setError('请输入新邮箱');
+		if (!emailNew) return setError(t('请输入新邮箱'));
 		setLoading(true);
 		try {
 			await apiFetch('/user/change-email', {
@@ -110,7 +112,7 @@ export function SettingsPage() {
 				headers: getSecurityHeaders('POST'),
 				body: JSON.stringify({ new_email: emailNew, totp_code: emailTotp })
 			});
-			alert('验证邮件已发送至新地址，请前往新邮箱确认。');
+			alert(t('验证邮件已发送至新地址，请前往新邮箱确认。'));
 			setEmailNew('');
 			setEmailTotp('');
 		} catch (e: any) {
@@ -155,7 +157,7 @@ export function SettingsPage() {
 			setTotpSecret('');
 			setTotpUri('');
 			setTotpCode('');
-			alert('2FA 已启用');
+			alert(t('2FA 已启用'));
 		} catch (e: any) {
 			setError(String(e?.message || e));
 		} finally {
@@ -166,7 +168,7 @@ export function SettingsPage() {
 	async function deleteAccount() {
 		if (!user) return;
 		setError('');
-		if (!confirm('确定要删除您的账号吗？此操作无法撤销。')) return;
+		if (!confirm(t('确定要删除您的账号吗？此操作无法撤销。'))) return;
 		setLoading(true);
 		try {
 			await apiFetch('/user/delete', {
@@ -188,8 +190,8 @@ export function SettingsPage() {
 			<div className="space-y-6">
 				<div className="flex items-center justify-between">
 					<div>
-						<h1 className="text-2xl font-semibold tracking-tight">设置</h1>
-						<p className="text-sm text-muted-foreground">对账号资料、邮箱和 2FA 进行管理。</p>
+						<h1 className="text-2xl font-semibold tracking-tight">{t('设置')}</h1>
+						<p className="text-sm text-muted-foreground">{t('对账号资料、邮箱和 2FA 进行管理。')}</p>
 					</div>
 					<Button
 						variant="outline"
@@ -198,7 +200,7 @@ export function SettingsPage() {
 							window.location.href = '/';
 						}}
 					>
-						退出登录
+						{t('退出登录')}
 					</Button>
 				</div>
 
@@ -206,22 +208,22 @@ export function SettingsPage() {
 
 				<Card>
 					<CardHeader>
-						<CardTitle>个人资料</CardTitle>
+						<CardTitle>{t('个人资料')}</CardTitle>
 					</CardHeader>
 					<CardContent className="space-y-4">
 						<div className="grid gap-4 sm:grid-cols-2">
 							<div className="space-y-2">
-								<Label htmlFor="profile-username">用户名</Label>
+								<Label htmlFor="profile-username">{t('用户名')}</Label>
 								<Input id="profile-username" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={20} />
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="profile-avatar">头像 URL</Label>
+								<Label htmlFor="profile-avatar">{t('头像 URL')}</Label>
 								<Input id="profile-avatar" value={avatarUrl || ''} onChange={(e) => setAvatarUrl(e.target.value)} />
 							</div>
 						</div>
 
 						<div className="space-y-2">
-							<Label htmlFor="avatar-file">上传头像 (最大 500KB)</Label>
+							<Label htmlFor="avatar-file">{t('上传头像 (最大 500KB)')}</Label>
 							<Input
 								id="avatar-file"
 								type="file"
@@ -241,27 +243,27 @@ export function SettingsPage() {
 								checked={emailNotifications}
 								onChange={(e) => setEmailNotifications(e.target.checked)}
 							/>
-							接收邮件通知 (仅限评论)
+							{t('接收邮件通知 (仅限评论)')}
 						</label>
 
 						<Button onClick={saveProfile} disabled={loading}>
-							{loading ? '保存中...' : '保存资料'}
+							{loading ? t('保存中...') : t('保存资料')}
 						</Button>
 					</CardContent>
 				</Card>
 
 				<Card>
 					<CardHeader>
-						<CardTitle>修改邮箱</CardTitle>
+						<CardTitle>{t('修改邮箱')}</CardTitle>
 					</CardHeader>
 					<CardContent className="space-y-4">
 						<div className="grid gap-4 sm:grid-cols-2">
 							<div className="space-y-2">
-								<Label htmlFor="email-new">新邮箱地址</Label>
+								<Label htmlFor="email-new">{t('新邮箱地址')}</Label>
 								<Input id="email-new" type="email" value={emailNew} onChange={(e) => setEmailNew(e.target.value)} />
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="email-totp">双重验证码 (若开启)</Label>
+								<Label htmlFor="email-totp">{t('双重验证码 (若开启)')}</Label>
 								<Input
 									id="email-totp"
 									type="text"
@@ -274,32 +276,32 @@ export function SettingsPage() {
 							</div>
 						</div>
 						<Button onClick={requestEmailChange} disabled={loading}>
-							{loading ? '处理中...' : '发送确认邮件'}
+							{loading ? t('处理中...') : t('发送确认邮件')}
 						</Button>
-						<div className="text-sm text-muted-foreground">确认链接将发送到新邮箱。</div>
+						<div className="text-sm text-muted-foreground">{t('确认链接将发送到新邮箱。')}</div>
 					</CardContent>
 				</Card>
 
 				<Card>
 					<CardHeader>
-						<CardTitle>双重验证 (2FA)</CardTitle>
+						<CardTitle>{t('双重验证 (2FA)')}</CardTitle>
 					</CardHeader>
 					<CardContent className="space-y-4">
 						{user?.totp_enabled ? (
-							<div className="rounded-md border bg-muted/30 p-3 text-sm">✅ 2FA 已启用</div>
+							<div className="rounded-md border bg-muted/30 p-3 text-sm">{t('✅ 2FA 已启用')}</div>
 						) : (
 							<>
-								<div className="text-sm text-muted-foreground">启用 2FA 以保护您的账户。</div>
+								<div className="text-sm text-muted-foreground">{t('启用 2FA 以保护您的账户。')}</div>
 								<Button onClick={startTotpSetup} disabled={loading || !!totpSecret}>
-									{loading ? '处理中...' : '开始启用'}
+									{loading ? t('处理中...') : t('开始启用')}
 								</Button>
 								{totpSecret ? (
 									<div className="space-y-3 rounded-md border p-4">
-										<div className="text-sm font-medium">1. 扫描二维码</div>
+										<div className="text-sm font-medium">{t('1. 扫描二维码')}</div>
 										<canvas ref={qrCanvasRef} />
-										<div className="text-sm text-muted-foreground">或手动输入密钥：{totpSecret}</div>
+										<div className="text-sm text-muted-foreground">{t('或手动输入密钥：')}{totpSecret}</div>
 										<Separator />
-										<div className="text-sm font-medium">2. 输入验证码</div>
+										<div className="text-sm font-medium">{t('2. 输入验证码')}</div>
 										<div className="flex flex-wrap items-center gap-2">
 											<Input
 												value={totpCode}
@@ -310,7 +312,7 @@ export function SettingsPage() {
 												className="w-32"
 											/>
 											<Button onClick={verifyTotp} disabled={loading}>
-												{loading ? '验证中...' : '验证并启用'}
+												{loading ? t('验证中...') : t('验证并启用')}
 											</Button>
 										</div>
 									</div>
@@ -322,13 +324,13 @@ export function SettingsPage() {
 
 				<Card className="border-destructive/40">
 					<CardHeader>
-						<CardTitle className="text-destructive">危险区域</CardTitle>
+						<CardTitle className="text-destructive">{t('危险区域')}</CardTitle>
 					</CardHeader>
 					<CardContent className="space-y-4">
-						<div className="text-sm text-muted-foreground">删除账号后无法恢复。</div>
+						<div className="text-sm text-muted-foreground">{t('删除账号后无法恢复。')}</div>
 						<div className="grid gap-4 sm:grid-cols-2">
 							<div className="space-y-2">
-								<Label htmlFor="delete-password">密码</Label>
+								<Label htmlFor="delete-password">{t('密码')}</Label>
 								<Input
 									id="delete-password"
 									type="password"
@@ -338,7 +340,7 @@ export function SettingsPage() {
 								/>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="delete-totp">双重验证码 (若开启)</Label>
+								<Label htmlFor="delete-totp">{t('双重验证码 (若开启)')}</Label>
 								<Input
 									id="delete-totp"
 									type="text"
@@ -351,7 +353,7 @@ export function SettingsPage() {
 							</div>
 						</div>
 						<Button variant="destructive" onClick={deleteAccount} disabled={loading}>
-							{loading ? '处理中...' : '删除账号'}
+							{loading ? t('处理中...') : t('删除账号')}
 						</Button>
 					</CardContent>
 				</Card>
